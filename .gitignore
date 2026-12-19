@@ -1,0 +1,4 @@
+# Public storefront only — never commit compiled or source EA files.
+*.ex5
+*.mq5
+.DS_Store
