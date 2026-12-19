@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RiskPad MT5 — Manual Risk &amp; Position Sizing Panel for MetaTrader 5</title>
+  <meta name="description" content="RiskPad MT5 is a $5 manual trading and risk-sizing panel for MetaTrader 5. Drag Stop-Loss on the chart, size lots from a fixed dollar risk or % of balance, and stay in full control of every entry.">
+  <meta name="theme-color" content="#0d131e">
+  <link rel="icon" href="assets/riskpad-cover.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d131e;
+      --bg-elevated: #101826;
+      --card: #131a27;
+      --card-border: rgba(148, 163, 184, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --red: #dc2626;
+      --blue: #3b82f6;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      --radius: 18px;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    section[id] { scroll-margin-top: 88px; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(1200px 500px at 80% -10%, rgba(22, 163, 74, 0.12), transparent 55%),
+        radial-gradient(900px 420px at 0% 20%, rgba(59, 130, 246, 0.08), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: inherit; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    .wrap {
+      width: min(var(--max), calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(16px);
+      background: rgba(13, 19, 30, 0.86);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #16a34a, #0f766e);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lang-btn,
+    .btn {
+      border: 0;
+      cursor: pointer;
+      text-decoration: none;
+      font: inherit;
+    }
+
+    .lang-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      min-width: 64px;
+      font-weight: 700;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-weight: 700;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn-buy { background: var(--green); color: white; }
+    .btn-buy:hover { background: var(--green-hover); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+      padding: 56px 0 28px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(36px, 6vw, 58px);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 18px;
+      max-width: 36ch;
+    }
+
+    .price-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0 18px;
+    }
+
+    .price-badge {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+    }
+
+    .price-badge span { color: var(--green); }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .delivery-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .cover-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .cover-card img { width: 100%; }
+
+    section { padding: 42px 0; }
+
+    .section-head {
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 4vw, 34px);
+      letter-spacing: -0.03em;
+    }
+
+    .section-head p,
+    .muted { color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    body.lang-switching main,
+    body.lang-switching footer,
+    body.lang-switching .nav-actions .btn-buy {
+      opacity: 0.35;
+      transition: opacity 0.16s ease;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .card p { margin: 0; color: var(--muted); }
+
+    .icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .icon-green { background: rgba(22, 163, 74, 0.16); color: #4ade80; }
+    .icon-red { background: rgba(220, 38, 38, 0.16); color: #f87171; }
+    .icon-blue { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+
+    .notes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .note-wide { grid-column: 1 / -1; }
+
+    code, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    code {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 1px 6px;
+    }
+
+    .steps {
+      display: grid;
+      gap: 14px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .step-num {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(22, 163, 74, 0.14);
+      color: #4ade80;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .faq details {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+    }
+
+    .faq summary {
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .faq details p {
+      margin: 10px 0 0;
+      color: var(--muted);
+    }
+
+    .cta {
+      background: linear-gradient(180deg, #152033, var(--card));
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 32px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+    }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .hero,
+      .grid,
+      .notes,
+      .cta {
+        grid-template-columns: 1fr;
+      }
+
+      .hero { padding-top: 32px; }
+      .lead { max-width: none; }
+      .cta { display: grid; }
+    }
+
+    @media (max-width: 560px) {
+      .nav .btn-buy { display: none; }
+      .step { grid-template-columns: 44px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top">
+        <span class="brand-mark">RP</span>
+        <span>RiskPad MT5</span>
+      </a>
+      <div class="nav-actions">
+        <button class="lang-btn" id="langToggle" type="button" aria-label="Switch language">RU</button>
+        <a class="btn btn-buy" href="https://payhip.com/b/N7lsG" target="_blank" rel="noopener" data-i18n="buyNav">Buy Now — $5</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero">
+      <div>
+        <div class="eyebrow" data-i18n="eyebrow">MetaTrader 5</div>
+        <h1 data-i18n="heroTitle">RiskPad MT5</h1>
+        <p class="lead" data-i18n="heroLead">Manual Risk &amp; Position Sizing Panel for MetaTrader 5</p>
+        <div class="price-row">
+          <div class="price-badge"><span>$5 USD</span> · <span data-i18n="oneTime">one-time purchase</span></div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-buy" href="https://payhip.com/b/N7lsG" target="_blank" rel="noopener" data-i18n="buyNow">Buy Now — $5</a>
+          <a class="btn btn-ghost" href="#install" data-i18n="seeInstall">Installation guide</a>
+        </div>
+        <p class="delivery-note" data-i18n="delivery">Instant .ex5 download via PayPal or Credit/Debit Card.</p>
+      </div>
+      <figure class="cover-card">
+        <img src="assets/riskpad-cover.png" alt="RiskPad MT5 cover showing the on-chart risk panel, drag Stop-Loss, and 2R / 3R Take-Profit" width="1280" height="720">
+      </figure>
+    </section>
+
+    <section class="wrap" id="features">
+      <div class="section-head">
+        <h2 data-i18n="featuresTitle">What RiskPad MT5 does</h2>
+        <p data-i18n="featuresLead">A manual trading and risk-sizing panel. You stay in full control of every entry.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="icon icon-blue">01</div>
+          <h3 data-i18n="f1Title">Manual trading panel</h3>
+          <p data-i18n="f1Text">Manual trading and risk-sizing panel for MetaTrader 5. No automatic signals — the trader stays in full control of every entry.</p>
+        </article>
+        <article class="card">
+          <div class="icon icon-red">02</div>
+          <h3 data-i18n="f2Title">Visual Stop-Loss</h3>
+          <p data-i18n="f2Text">Drag the SL line directly on the chart with the mouse.</p>
+        </article>
+        <article class="card">
+          <div class="icon icon-green">03</div>
+          <h3 data-i18n="f3Title">Exact position sizing</h3>
+          <p data-i18n="f3Text">Risk a fixed dollar amount or a percentage of current account balance.</p>
+        </article>
+        <article class="card">
+          <div class="icon icon-blue">04</div>
+          <h3 data-i18n="f4Title">Real cost awareness</h3>
+          <p data-i18n="f4Text">Estimates round-trip broker commission from the last 30 days of closed trades on the symbol and reserves slippage automatically.</p>
+        </article>
+        <article class="card">
+          <div class="icon icon-green">05</div>
+          <h3 data-i18n="f5Title">2R / 3R Take-Profit + candle clock</h3>
+          <p data-i18n="f5Text">Instant 2R or 3R Take-Profit calculation plus a live Candle Close countdown clock.</p>
+        </article>
+        <article class="card">
+          <div class="icon icon-red">06</div>
+          <h3 data-i18n="f6Title">Resizable panel and OrderCheck</h3>
+          <p data-i18n="f6Text">Resizable dark on-chart panel (S / M / L) with pre-order broker OrderCheck validation.</p>
+        </article>
+        <article class="card">
+          <div class="icon icon-blue">07</div>
+          <h3 data-i18n="f7Title">Any MT5 account and broker</h3>
+          <p data-i18n="f7Text">Works on any MetaTrader 5 account and broker — no account lock, no broker lock, no DLLs.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap" id="notes">
+      <div class="section-head">
+        <h2 data-i18n="notesTitle">Parameters and safety notes</h2>
+        <p data-i18n="notesLead">Read these before you attach the panel to a live chart.</p>
+      </div>
+      <div class="notes">
+        <article class="card">
+          <h3 data-i18n="noteFormatTitle">Format</h3>
+          <p data-i18n="noteFormatText">Compiled .ex5 file for MetaTrader 5 (38 KB).</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="noteLangTitle">Interface language</h3>
+          <p data-i18n="noteLangText">The on-chart panel interface and input parameters are in Russian: Разрешить_открытие, Режим_риска, Величина_риска, Тейк_профит.</p>
+        </article>
+        <article class="card note-wide">
+          <h3 data-i18n="noteSafetyTitle">Safety default</h3>
+          <p data-i18n="noteSafetyText">Разрешить_открытие is false by default. Switch it to true and enable Algo Trading in MT5 when you are ready to place trades.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap" id="install">
+      <div class="section-head">
+        <h2 data-i18n="installTitle">3-step installation</h2>
+        <p data-i18n="installLead">After purchase, Payhip delivers RiskPad_MT5.ex5 instantly.</p>
+      </div>
+      <div class="steps">
+        <article class="card step">
+          <div class="step-num">1</div>
+          <div>
+            <h3 data-i18n="step1Title">Copy the file into Experts</h3>
+            <p data-i18n="step1Text">In MetaTrader 5, open File → Open Data Folder (Файл → Открыть каталог данных) and copy RiskPad_MT5.ex5 into MQL5/Experts/.</p>
+          </div>
+        </article>
+        <article class="card step">
+          <div class="step-num">2</div>
+          <div>
+            <h3 data-i18n="step2Title">Refresh and attach to the chart</h3>
+            <p data-i18n="step2Text">In the Navigator window, right-click Expert Advisors (Советники) → Refresh (Обновить) and drag RiskPad_MT5 onto your chart.</p>
+          </div>
+        </article>
+        <article class="card step">
+          <div class="step-num">3</div>
+          <div>
+            <h3 data-i18n="step3Title">Enable trading and set risk</h3>
+            <p data-i18n="step3Text">Enable Algo Trading (Алгоритмическая торговля), set Разрешить_открытие = true, and choose your risk mode (РИСК_ДОЛЛАРЫ or РИСК_ПРОЦЕНТ_БАЛАНСА), risk size (Величина_риска), and TP (TP_2R or TP_3R).</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap faq" id="faq">
+      <div class="section-head">
+        <h2 data-i18n="faqTitle">FAQ</h2>
+      </div>
+      <details open>
+        <summary data-i18n="faqCompatQ">Compatibility</summary>
+        <p data-i18n="faqCompatA">RiskPad MT5 works on any MetaTrader 5 account and broker. There is no account lock, no broker lock, and no DLLs.</p>
+      </details>
+      <details>
+        <summary data-i18n="faqPayQ">PayPal and card checkout</summary>
+        <p data-i18n="faqPayA">The price is $5 USD as a one-time purchase. Checkout is on Payhip with PayPal or Credit/Debit Card, and the compiled .ex5 file downloads instantly after payment.</p>
+      </details>
+      <details>
+        <summary data-i18n="faqLangQ">Language</summary>
+        <p data-i18n="faqLangA">This landing page can be switched between English and Russian. The on-chart panel interface and input parameters inside MetaTrader 5 are in Russian.</p>
+      </details>
+    </section>
+
+    <section class="wrap">
+      <div class="cta">
+        <div>
+          <h2 data-i18n="ctaTitle">Get RiskPad MT5 for $5</h2>
+          <p class="muted" data-i18n="ctaText">One-time purchase. Instant .ex5 delivery via PayPal or Credit/Debit Card.</p>
+        </div>
+        <a class="btn btn-buy" href="https://payhip.com/b/N7lsG" target="_blank" rel="noopener" data-i18n="buyNow">Buy Now — $5</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <div data-i18n="footerLeft">RiskPad MT5 · Manual Risk &amp; Position Sizing Panel for MetaTrader 5</div>
+      <div>
+        <a href="https://payhip.com/b/N7lsG" target="_blank" rel="noopener" data-i18n="footerBuy">Buy on Payhip — $5</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const copy = {
+      en: {
+        buyNav: "Buy Now — $5",
+        eyebrow: "MetaTrader 5",
+        heroTitle: "RiskPad MT5",
+        heroLead: "Manual Risk & Position Sizing Panel for MetaTrader 5",
+        oneTime: "one-time purchase",
+        buyNow: "Buy Now — $5",
+        seeInstall: "Installation guide",
+        delivery: "Instant .ex5 download via PayPal or Credit/Debit Card.",
+        featuresTitle: "What RiskPad MT5 does",
+        featuresLead: "A manual trading and risk-sizing panel. You stay in full control of every entry.",
+        f1Title: "Manual trading panel",
+        f1Text: "Manual trading and risk-sizing panel for MetaTrader 5. No automatic signals — the trader stays in full control of every entry.",
+        f2Title: "Visual Stop-Loss",
+        f2Text: "Drag the SL line directly on the chart with the mouse.",
+        f3Title: "Exact position sizing",
+        f3Text: "Risk a fixed dollar amount or a percentage of current account balance.",
+        f4Title: "Real cost awareness",
+        f4Text: "Estimates round-trip broker commission from the last 30 days of closed trades on the symbol and reserves slippage automatically.",
+        f5Title: "2R / 3R Take-Profit + candle clock",
+        f5Text: "Instant 2R or 3R Take-Profit calculation plus a live Candle Close countdown clock.",
+        f6Title: "Resizable panel and OrderCheck",
+        f6Text: "Resizable dark on-chart panel (S / M / L) with pre-order broker OrderCheck validation.",
+        f7Title: "Any MT5 account and broker",
+        f7Text: "Works on any MetaTrader 5 account and broker — no account lock, no broker lock, no DLLs.",
+        notesTitle: "Parameters and safety notes",
+        notesLead: "Read these before you attach the panel to a live chart.",
+        noteFormatTitle: "Format",
+        noteFormatText: "Compiled .ex5 file for MetaTrader 5 (38 KB).",
+        noteLangTitle: "Interface language",
+        noteLangText: "The on-chart panel interface and input parameters are in Russian: Разрешить_открытие, Режим_риска, Величина_риска, Тейк_профит.",
+        noteSafetyTitle: "Safety default",
+        noteSafetyText: "Разрешить_открытие is false by default. Switch it to true and enable Algo Trading in MT5 when you are ready to place trades.",
+        installTitle: "3-step installation",
+        installLead: "After purchase, Payhip delivers RiskPad_MT5.ex5 instantly.",
+        step1Title: "Copy the file into Experts",
+        step1Text: "In MetaTrader 5, open File → Open Data Folder (Файл → Открыть каталог данных) and copy RiskPad_MT5.ex5 into MQL5/Experts/.",
+        step2Title: "Refresh and attach to the chart",
+        step2Text: "In the Navigator window, right-click Expert Advisors (Советники) → Refresh (Обновить) and drag RiskPad_MT5 onto your chart.",
+        step3Title: "Enable trading and set risk",
+        step3Text: "Enable Algo Trading (Алгоритмическая торговля), set Разрешить_открытие = true, and choose your risk mode (РИСК_ДОЛЛАРЫ or РИСК_ПРОЦЕНТ_БАЛАНСА), risk size (Величина_риска), and TP (TP_2R or TP_3R).",
+        faqTitle: "FAQ",
+        faqCompatQ: "Compatibility",
+        faqCompatA: "RiskPad MT5 works on any MetaTrader 5 account and broker. There is no account lock, no broker lock, and no DLLs.",
+        faqPayQ: "PayPal and card checkout",
+        faqPayA: "The price is $5 USD as a one-time purchase. Checkout is on Payhip with PayPal or Credit/Debit Card, and the compiled .ex5 file downloads instantly after payment.",
+        faqLangQ: "Language",
+        faqLangA: "This landing page can be switched between English and Russian. The on-chart panel interface and input parameters inside MetaTrader 5 are in Russian.",
+        ctaTitle: "Get RiskPad MT5 for $5",
+        ctaText: "One-time purchase. Instant .ex5 delivery via PayPal or Credit/Debit Card.",
+        footerLeft: "RiskPad MT5 · Manual Risk & Position Sizing Panel for MetaTrader 5",
+        footerBuy: "Buy on Payhip — $5",
+        langButton: "RU",
+        langAria: "Switch language to Russian",
+        pageTitle: "RiskPad MT5 — Manual Risk & Position Sizing Panel for MetaTrader 5"
+      },
+      ru: {
+        buyNav: "Купить — $5",
+        eyebrow: "MetaTrader 5",
+        heroTitle: "RiskPad MT5",
+        heroLead: "Панель ручного управления риском и расчёта объёма позиции для MetaTrader 5",
+        oneTime: "разовая покупка",
+        buyNow: "Купить — $5",
+        seeInstall: "Инструкция по установке",
+        delivery: "Мгновенная загрузка .ex5 через PayPal или банковскую карту.",
+        featuresTitle: "Что делает RiskPad MT5",
+        featuresLead: "Панель ручной торговли и расчёта риска. Вы полностью контролируете каждый вход.",
+        f1Title: "Панель ручной торговли",
+        f1Text: "Панель ручной торговли и расчёта риска для MetaTrader 5. Без автоматических сигналов — трейдер полностью контролирует каждый вход.",
+        f2Title: "Визуальный Stop-Loss",
+        f2Text: "Перетаскивайте линию SL прямо на графике мышью.",
+        f3Title: "Точный расчёт объёма",
+        f3Text: "Риск фиксированной суммой в долларах или процентом от текущего баланса счёта.",
+        f4Title: "Учёт реальных издержек",
+        f4Text: "Оценивает комиссию брокера туда-обратно по закрытым сделкам символа за последние 30 дней и автоматически резервирует проскальзывание.",
+        f5Title: "Take-Profit 2R / 3R и таймер свечи",
+        f5Text: "Мгновенный расчёт Take-Profit 2R или 3R и живой таймер закрытия свечи.",
+        f6Title: "Изменяемая панель и OrderCheck",
+        f6Text: "Изменяемая тёмная панель на графике (S / M / L) с проверкой заявки брокером через OrderCheck до отправки.",
+        f7Title: "Любой счёт и брокер MT5",
+        f7Text: "Работает на любом счёте и у любого брокера MetaTrader 5 — без привязки к счёту, без привязки к брокеру, без DLL.",
+        notesTitle: "Параметры и меры безопасности",
+        notesLead: "Прочитайте это перед установкой панели на живой график.",
+        noteFormatTitle: "Формат",
+        noteFormatText: "Скомпилированный файл .ex5 для MetaTrader 5 (38 КБ).",
+        noteLangTitle: "Язык интерфейса",
+        noteLangText: "Интерфейс панели на графике и входные параметры на русском: Разрешить_открытие, Режим_риска, Величина_риска, Тейк_профит.",
+        noteSafetyTitle: "Безопасность по умолчанию",
+        noteSafetyText: "Разрешить_открытие по умолчанию равно false. Переключите на true и включите алгоритмическую торговлю в MT5, когда будете готовы открывать сделки.",
+        installTitle: "Установка за 3 шага",
+        installLead: "После покупки Payhip сразу выдаёт файл RiskPad_MT5.ex5.",
+        step1Title: "Скопируйте файл в Experts",
+        step1Text: "В MetaTrader 5 откройте Файл → Открыть каталог данных (File → Open Data Folder) и скопируйте RiskPad_MT5.ex5 в MQL5/Experts/.",
+        step2Title: "Обновите список и перетащите на график",
+        step2Text: "В окне Навигатор щёлкните правой кнопкой Советники (Expert Advisors) → Обновить (Refresh) и перетащите RiskPad_MT5 на график.",
+        step3Title: "Включите торговлю и задайте риск",
+        step3Text: "Включите Алгоритмическую торговлю (Algo Trading), установите Разрешить_открытие = true и выберите режим риска (РИСК_ДОЛЛАРЫ или РИСК_ПРОЦЕНТ_БАЛАНСА), величину риска (Величина_риска) и TP (TP_2R или TP_3R).",
+        faqTitle: "Частые вопросы",
+        faqCompatQ: "Совместимость",
+        faqCompatA: "RiskPad MT5 работает на любом счёте и у любого брокера MetaTrader 5. Нет привязки к счёту, нет привязки к брокеру и нет DLL.",
+        faqPayQ: "Оплата PayPal и картой",
+        faqPayA: "Цена — $5 USD, разовая покупка. Оплата на Payhip через PayPal или банковскую карту. Скомпилированный файл .ex5 скачивается сразу после оплаты.",
+        faqLangQ: "Язык",
+        faqLangA: "Эту страницу можно переключать между английским и русским. Интерфейс панели на графике и входные параметры внутри MetaTrader 5 — на русском.",
+        ctaTitle: "Получите RiskPad MT5 за $5",
+        ctaText: "Разовая покупка. Мгновенная выдача .ex5 через PayPal или банковскую карту.",
+        footerLeft: "RiskPad MT5 · Панель ручного управления риском и расчёта объёма позиции для MetaTrader 5",
+        footerBuy: "Купить на Payhip — $5",
+        langButton: "EN",
+        langAria: "Переключить язык на английский",
+        pageTitle: "RiskPad MT5 — панель ручного риска и расчёта объёма для MetaTrader 5"
+      }
+    };
+
+    const toggle = document.getElementById("langToggle");
+    let lang = "en";
+
+    function applyLanguage(next) {
+      lang = next;
+      const dict = copy[lang];
+      document.documentElement.lang = lang;
+      document.title = dict.pageTitle;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      toggle.textContent = dict.langButton;
+      toggle.setAttribute("aria-label", dict.langAria);
+    }
+
+    toggle.addEventListener("click", () => {
+      document.body.classList.add("lang-switching");
+      window.setTimeout(() => {
+        applyLanguage(lang === "en" ? "ru" : "en");
+        document.body.classList.remove("lang-switching");
+      }, 120);
+    });
+  </script>
+</body>
+</html>
